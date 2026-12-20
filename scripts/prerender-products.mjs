@@ -27,7 +27,7 @@ const server = await createServer({
 });
 try {
   const { listProductPages } = await server.ssrLoadModule('/src/seo/prerenderData.ts');
-  const { metaTags } = await server.ssrLoadModule('/src/seo/productMeta.ts');
+  const { escapeHtml, metaTags } = await server.ssrLoadModule('/src/seo/productMeta.ts');
   const builtAssets = fs.existsSync(path.join(dist, 'assets'))
     ? fs.readdirSync(path.join(dist, 'assets'))
     : [];
@@ -45,11 +45,13 @@ try {
   for (const page of pages) {
     const meta = { ...page.meta, image: publicImage(page.image) };
     let html = template
-      .replace(/<title>.*?<\/title>/s, `<title>${meta.title}</title>`)
-      .replace('</head>', `    ${metaTags(meta)}\n  </head>`)
+      // Function replacers: product text may contain `$&`-style replacement patterns.
+      .replace(/<title>.*?<\/title>/s, () => `<title>${escapeHtml(meta.title)}</title>`)
+      .replace('</head>', () => `    ${metaTags(meta)}\n  </head>`)
       .replace(
         '<div id="root"></div>',
-        `<div id="root"><main><h1>${page.name}</h1><p>${page.brand}</p><p>${page.description}</p><p>${page.price}</p></main></div>`,
+        () =>
+          `<div id="root"><main><h1>${page.name}</h1><p>${page.brand}</p><p>${page.description}</p><p>${page.price}</p></main></div>`,
       );
     const dir = path.join(dist, 'produto', page.slug);
     fs.mkdirSync(dir, { recursive: true });

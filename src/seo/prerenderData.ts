@@ -1,8 +1,6 @@
 import { getCatalogSearchProducts } from '../services/catalogService';
 import { productPath, productSlug } from '../utils/productSlug';
-import { buildProductMeta, ProductMeta } from './productMeta';
-
-const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+import { buildProductMeta, escapeHtml as esc, ProductMeta } from './productMeta';
 
 export interface ProductPageData {
   readonly slug: string;
@@ -14,7 +12,10 @@ export interface ProductPageData {
   readonly meta: ProductMeta;
 }
 
-/** One entry per bundled-catalog product, with text already HTML-escaped for the prerender. */
+/**
+ * One entry per bundled-catalog product. `name`, `brand`, `description` and `price` are already
+ * HTML-escaped for the prerendered body; `meta` stays raw because `metaTags()` escapes it.
+ */
 export function listProductPages(origin: string): readonly ProductPageData[] {
   return getCatalogSearchProducts().map((product) => {
     const price = product.inStock === false ? 'Esgotado' : product.price.replace(/\s+info$/i, '');
@@ -26,7 +27,7 @@ export function listProductPages(origin: string): readonly ProductPageData[] {
       description: esc(product.description),
       price: esc(price),
       image: product.imageAsset?.src,
-      meta: { ...meta, title: esc(meta.title) },
+      meta,
     };
   });
 }

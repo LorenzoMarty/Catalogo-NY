@@ -24,10 +24,14 @@ export function buildProductMeta(
   };
 }
 
-const esc = (value: string) =>
+/** HTML-escapes text for element content or a double-quoted attribute. Apply exactly once. */
+export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Head tags (without <title>) for a product page: description, canonical, Open Graph, Twitter. */
+/**
+ * Head tags (without <title>) for a product page: description, canonical, Open Graph, Twitter.
+ * `meta` must hold raw (unescaped) text: every value is escaped here.
+ */
 export function metaTags(meta: ProductMeta): string {
   const tags: [string, string, string][] = [
     ['name', 'description', meta.description],
@@ -43,8 +47,10 @@ export function metaTags(meta: ProductMeta): string {
   if (meta.image) {
     tags.push(['property', 'og:image', meta.image], ['name', 'twitter:image', meta.image]);
   }
-  const metas = tags.map(([k, n, c]) => `<meta data-seo ${k}="${n}" content="${esc(c)}" />`);
-  return [...metas, `<link data-seo rel="canonical" href="${esc(meta.url)}" />`].join('\n    ');
+  const metas = tags.map(([k, n, c]) => `<meta data-seo ${k}="${n}" content="${escapeHtml(c)}" />`);
+  return [...metas, `<link data-seo rel="canonical" href="${escapeHtml(meta.url)}" />`].join(
+    '\n    ',
+  );
 }
 
 /** Applies the meta to the live document (client-side navigation, JS-capable crawlers). */
