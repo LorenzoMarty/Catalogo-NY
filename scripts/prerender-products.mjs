@@ -5,8 +5,9 @@
 //
 //   SITE_URL=https://example.com node scripts/prerender-products.mjs
 //
-// SITE_URL falls back to VERCEL_PROJECT_PRODUCTION_URL; with neither, og:url/og:image are
-// skipped-absolute (relative), which previews ignore, so set it in production.
+// SITE_URL falls back to VERCEL_PROJECT_PRODUCTION_URL; with neither, og:url, og:image and
+// canonical are relative, which previews ignore, so set it in production (a warning
+// is printed).
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -19,6 +20,20 @@ const origin = (
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : '')
 ).replace(/\/+$/, '');
+
+if (!origin) {
+  console.warn(
+    [
+      '',
+      '!'.repeat(78),
+      'prerender-products: WARNING - neither SITE_URL nor VERCEL_PROJECT_PRODUCTION_URL is set.',
+      'og:url, og:image and canonical will be RELATIVE; link previews (WhatsApp, Telegram,',
+      'Facebook) and crawlers ignore relative URLs. Set SITE_URL.',
+      '!'.repeat(78),
+      '',
+    ].join('\n'),
+  );
+}
 
 const server = await createServer({
   appType: 'custom',
